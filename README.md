@@ -1,5 +1,7 @@
 # 🛠️ CampusOps
 
+[English quick start](README.en.md) · [Тестовый стенд](compose.test.yaml) · [Проверки HTTP API](tests)
+
 > Лабораторная система для управления сотрудниками, устройствами и обращениями с интеграцией PostgreSQL, Active Directory и Zabbix.
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
@@ -177,7 +179,7 @@ CampusOps/
 ```env
 APP_NAME=CampusOps
 APP_ENV=development
-DEBUG=true
+DEBUG=false
 
 POSTGRES_HOST=db
 POSTGRES_PORT=5432
@@ -185,7 +187,7 @@ POSTGRES_DB=campusops
 POSTGRES_USER=campusops
 POSTGRES_PASSWORD=change_me
 
-AD_ENABLED=true
+AD_ENABLED=false
 AD_SERVER=ad-dc
 AD_PORT=389
 AD_DOMAIN=corp.lab
@@ -194,14 +196,15 @@ AD_BIND_USER=svc-campusops@corp.lab
 AD_BIND_PASSWORD=change_me
 ```
 
-> `.env` не хранится в Git.
+> Храните `.env` вне Git. Укажите собственные значения вместо `change_me`. Передавайте пароль PostgreSQL как обычную строку в формате файла окружения. SQLAlchemy и Alembic получают поля подключения отдельно. Специально кодировать `@`, `/` и `%` для URL не требуется.
 
 ---
 
 ## 2. Запуск API и PostgreSQL
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build api db
+docker compose exec api alembic upgrade head
 ```
 
 Проверка контейнеров:
@@ -385,7 +388,9 @@ docker compose --profile test run --build --rm tests
 
 # 👥 Active Directory
 
-Для лаборатории развёрнут **Samba Active Directory Domain Controller**.
+В базовом режиме интеграция отключена. Для отдельного упражнения со стендом
+**Samba Active Directory Domain Controller** настройте лабораторный домен,
+задайте `AD_ENABLED=true` в `.env` и пересоздайте контейнер API.
 
 Домен:
 
