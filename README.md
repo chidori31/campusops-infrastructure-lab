@@ -4,6 +4,8 @@
 
 > Лабораторная система для управления сотрудниками, устройствами и обращениями с интеграцией PostgreSQL, Active Directory и Zabbix.
 
+**[Как PATCH меняет владельца устройства](https://chidori31.github.io/chidori31/ru/campusops/#patch-omit).** Сравните запрос без поля `owner_id` с [явным `null`](https://chidori31.github.io/chidori31/ru/campusops/#patch-clear). В [примере с занятым серийным номером](https://chidori31.github.io/chidori31/ru/campusops/#patch-conflict) API отвечает HTTP 409. И номер, и владелец остаются прежними. В браузере показаны записанные ответы тестового API.
+
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-009688)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)

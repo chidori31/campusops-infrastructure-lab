@@ -4,6 +4,8 @@
 
 A FastAPI and PostgreSQL lab for IT support. Manage employees, assign devices and follow a support ticket from creation to resolution and reopening. The optional infrastructure exercises in the Russian guide cover Active Directory and Zabbix.
 
+**[What does PATCH do to a device owner?](https://chidori31.github.io/chidori31/campusops/#patch-omit)** Compare an omitted `owner_id` with [an explicit `null`](https://chidori31.github.io/chidori31/campusops/#patch-clear). Then [include a duplicate serial number](https://chidori31.github.io/chidori31/campusops/#patch-conflict). The recorded test responses show that after HTTP 409 both the previous serial and the owner are intact.
+
 ## Exercise the API locally
 
 Use Docker Compose with Linux containers. From a fresh checkout, run the two commands below in order. Allow the first to finish before running the second.
