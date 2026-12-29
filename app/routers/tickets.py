@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -12,6 +13,7 @@ from app.schemas import (
     TicketUpdate,
 )
 
+SessionDep = Annotated[Session, Depends(get_db)]
 
 router = APIRouter(
     prefix="/tickets",
@@ -45,7 +47,7 @@ def require_employee(
 )
 def create_ticket(
     payload: TicketCreate,
-    db: Session = Depends(get_db),
+    db: SessionDep,
 ) -> Ticket:
     require_employee(
         db,
@@ -76,16 +78,39 @@ def create_ticket(
     response_model=list[TicketRead],
 )
 def list_tickets(
+    db: SessionDep,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
+    before_id: int | None = Query(
+        default=None,
+        ge=1,
+        le=2**31 - 1,
+        description=(
+            "Return IDs below the last ID on the previous page. "
+            "Keep the same filters and omit skip or set it to zero."
+        ),
+    ),
     status_filter: str | None = Query(
         default=None,
         alias="status",
     ),
     priority: str | None = None,
-    db: Session = Depends(get_db),
 ) -> list[Ticket]:
     statement = select(Ticket)
+
+    if before_id is not None:
+        if skip:
+            raise HTTPException(
+                status_code=422,
+                detail=[
+                    {
+                        "loc": ["query", "skip"],
+                        "msg": "Use skip=0 or omit skip when passing before_id",
+                        "type": "value_error",
+                    }
+                ],
+            )
+        statement = statement.where(Ticket.id < before_id)
 
     if status_filter is not None:
         statement = statement.where(
@@ -115,7 +140,7 @@ def list_tickets(
 )
 def get_ticket(
     ticket_id: int,
-    db: Session = Depends(get_db),
+    db: SessionDep,
 ) -> Ticket:
     ticket = db.get(
         Ticket,
@@ -138,7 +163,7 @@ def get_ticket(
 def update_ticket(
     ticket_id: int,
     payload: TicketUpdate,
-    db: Session = Depends(get_db),
+    db: SessionDep,
 ) -> Ticket:
     ticket = db.get(
         Ticket,
@@ -179,9 +204,7 @@ def update_ticket(
         and data["status"] in {"resolved", "closed"}
         and old_status not in {"resolved", "closed"}
     ):
-        ticket.closed_at = datetime.now(
-            timezone.utc
-        )
+        ticket.closed_at = datetime.now(UTC)
 
     if (
         "status" in data
@@ -201,7 +224,7 @@ def update_ticket(
 )
 def delete_ticket(
     ticket_id: int,
-    db: Session = Depends(get_db),
+    db: SessionDep,
 ) -> None:
     ticket = db.get(
         Ticket,
