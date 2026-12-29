@@ -1,6 +1,24 @@
 from datetime import datetime
+from typing import Annotated, TypeVar
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
+from pydantic.json_schema import SkipJsonSchema
+
+
+def reject_null(value: object) -> object:
+    if value is None:
+        raise ValueError("Omit the field to keep its value. It cannot be null.")
+    return value
+
+
+# An omitted PATCH field gets an internal default that exclude_unset skips.
+# Explicit null must fail validation for a NOT NULL column, also in OpenAPI.
+T = TypeVar("T")
+IfPresent = Annotated[
+    T | SkipJsonSchema[None],
+    BeforeValidator(reject_null),
+    Field(default_factory=lambda: None),
+]
 
 
 class EmployeeCreate(BaseModel):
@@ -24,20 +42,19 @@ class EmployeeCreate(BaseModel):
 
 
 class EmployeeUpdate(BaseModel):
-    full_name: str | None = Field(
-        default=None,
+    full_name: IfPresent[str] = Field(
         min_length=2,
         max_length=255,
     )
 
-    email: EmailStr | None = None
+    email: IfPresent[EmailStr]
 
     department: str | None = Field(
         default=None,
         max_length=100,
     )
 
-    active: bool | None = None
+    active: IfPresent[bool]
 
 
 class EmployeeRead(BaseModel):
@@ -91,10 +108,10 @@ class DeviceCreate(BaseModel):
 
 
 class DeviceUpdate(BaseModel):
-    serial_number: str | None = None
-    operating_system: str | None = None
-    status: str | None = None
-    ip_address: str | None = None
+    serial_number: str | None = Field(default=None, max_length=100)
+    operating_system: str | None = Field(default=None, max_length=100)
+    status: IfPresent[str] = Field(max_length=50)
+    ip_address: str | None = Field(default=None, max_length=45)
     owner_id: int | None = None
 
 
@@ -134,24 +151,20 @@ class TicketCreate(BaseModel):
 
 
 class TicketUpdate(BaseModel):
-    title: str | None = Field(
-        default=None,
+    title: IfPresent[str] = Field(
         min_length=3,
         max_length=255,
     )
 
-    description: str | None = Field(
-        default=None,
+    description: IfPresent[str] = Field(
         min_length=5,
     )
 
-    priority: str | None = Field(
-        default=None,
+    priority: IfPresent[str] = Field(
         pattern=r"^(low|normal|high|critical)$",
     )
 
-    status: str | None = Field(
-        default=None,
+    status: IfPresent[str] = Field(
         pattern=r"^(open|in_progress|resolved|closed)$",
     )
 
