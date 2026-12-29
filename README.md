@@ -6,12 +6,23 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-009688)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
-![pytest](https://img.shields.io/badge/pytest-24_passed-0A9EDC)
-![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)
 ![Active Directory](https://img.shields.io/badge/Active_Directory-LDAP-orange)
 ![Zabbix](https://img.shields.io/badge/Zabbix-7.4-red)
 
 ---
+
+## Проверить API на чистом PostgreSQL
+
+Для первого знакомства нужен Docker Compose с Linux-контейнерами. Запустите из корня проекта.
+
+```sh
+docker compose --env-file .env.example -f compose.test.yaml --profile test up --build --exit-code-from tests
+docker compose --env-file .env.example -f compose.test.yaml --profile test down
+```
+
+Первая команда поднимает только временную PostgreSQL 18 и контейнер проверок. Alembic создаёт схему, затем pytest обращается к API через TestClient и выводит покрытие. Вторая команда удаляет остановленные контейнеры тестового проекта и его сеть.
+
+Личная конфигурация `.env`, основной сервер, Active Directory и Zabbix для этого не требуются. Портов на хосте нет. Данные тестового PostgreSQL находятся в `tmpfs` и исчезают при остановке контейнера.
 
 ## 📌 О проекте
 
@@ -321,31 +332,23 @@ campusops_restore
 
 # 🧪 pytest
 
-Для тестов используется отдельная PostgreSQL-база:
-
-```text
-campusops_test
-```
-
-Это исключает изменение основной базы во время тестирования.
-
-Запуск:
+Для запуска на уже настроенном лабораторном стенде с файлом `.env` используется профиль `test`. Если основной стенд не нужен, выполните команды из начала README.
 
 ```bash
-docker compose --profile test run --rm tests
+docker compose --profile test run --build --rm tests
 ```
 
-Результат тестирования:
+Перед первым HTTP-запросом каждого теста проверяются `APP_ENV=testing`,
+`POSTGRES_DB=campusops_test` и фактическое имя базы из `current_database()`.
+Фикстура подменяет зависимость `get_db`. Сессии запросов используют
+[точки сохранения SQLAlchemy](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html#joining-a-session-into-an-external-transaction-such-as-for-test-suites)
+внутри общей транзакции теста. Фиксация изменений в одном запросе видна
+следующему запросу этого теста. После проверки внешняя транзакция откатывается.
+Другие строки в таблицах сохраняются. Номера PostgreSQL при откате могут пропускаться.
 
-```text
-24 passed
-```
-
-Покрытие:
-
-```text
-TOTAL: 83%
-```
+Используйте отдельную тестовую базу без рабочих данных. Подготовка схемы
+через Alembic выполняется до запуска pytest. Результат и покрытие текущего
+прогона смотрите в строках `passed` и `TOTAL`.
 
 Тестируются:
 
@@ -363,7 +366,7 @@ TOTAL: 83%
 Используются:
 
 - fixtures;
-- autouse fixtures;
+- транзакции и точки сохранения PostgreSQL;
 - parametrization;
 - TestClient;
 - isolated database;

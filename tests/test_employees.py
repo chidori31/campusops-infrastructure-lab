@@ -14,7 +14,9 @@ def test_create_employee(
 
     body = response.json()
 
-    assert body["id"] == 1
+    # PostgreSQL sequences advance even when earlier test rows roll back.
+    assert body["id"] > 0
+    assert client.get(f"/employees/{body['id']}").json() == body
     assert body["username"] == "tivanov"
     assert body["full_name"] == "Test Ivanov"
     assert body["email"] == "tivanov@corp.lab"

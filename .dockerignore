@@ -1,0 +1,12 @@
+# Only the API, schema migrations and test suite are used in this image.
+*
+!requirements.txt
+!alembic.ini
+!alembic/
+!app/
+!tests/
+**/__pycache__/
+**/*.py[cod]
+**/.env*
+**/*.dump
+**/*.log

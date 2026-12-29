@@ -83,7 +83,6 @@ services:
   # =========================================================
   test-db:
     image: postgres:18-alpine
-    container_name: campusops-test-db
 
     profiles:
       - test
@@ -105,7 +104,7 @@ services:
       start_period: 5s
 
     networks:
-      - campusops-network
+      - test-network
 
 
   # =========================================================
@@ -149,11 +148,11 @@ services:
       [
         "sh",
         "-c",
-        "alembic upgrade head && pytest -v --cov=app --cov-report=term-missing"
+        "alembic upgrade head && python -m pytest -v --cov=app --cov-report=term-missing"
       ]
 
     networks:
-      - campusops-network
+      - test-network
 
 
   # =========================================================
@@ -321,6 +320,8 @@ services:
 # NETWORK
 # =========================================================
 networks:
+  test-network:
+    internal: true
   campusops-network:
     name: campusops-network
 

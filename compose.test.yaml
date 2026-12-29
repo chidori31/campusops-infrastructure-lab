@@ -1,0 +1,19 @@
+# Run the HTTP tests in a fresh project without a development .env file.
+name: campusops-check
+
+services:
+  test-db:
+    extends:
+      file: compose.yaml
+      service: test-db
+    tmpfs:
+      - /var/lib/postgresql
+
+  tests:
+    extends:
+      file: compose.yaml
+      service: tests
+
+networks:
+  test-network:
+    internal: true
